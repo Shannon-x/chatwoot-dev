@@ -3,6 +3,8 @@ import { reactive, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
 import { required, minLength } from '@vuelidate/validators';
+import { usePolicy } from 'dashboard/composables/usePolicy';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -20,6 +22,11 @@ const props = defineProps({
 const emit = defineEmits(['submit', 'uploadAvatar', 'deleteAvatar']);
 
 const { t } = useI18n();
+const { isFeatureFlagEnabled } = usePolicy();
+
+const isDocumentAutoSyncAvailable = computed(() =>
+  isFeatureFlagEnabled(FEATURE_FLAGS.CAPTAIN_DOCUMENT_AUTO_SYNC)
+);
 
 const initialState = {
   name: '',
@@ -31,6 +38,7 @@ const initialState = {
     citations: false,
     contactAttributes: false,
     humanHandoff: true,
+    documentAutoSync: true,
   },
 };
 
@@ -65,6 +73,7 @@ const updateStateFromAssistant = assistant => {
     citations: config.feature_citation || false,
     contactAttributes: config.feature_contact_attributes || false,
     humanHandoff: !config.human_handoff_disabled,
+    documentAutoSync: config.feature_document_auto_sync ?? true,
   };
 };
 
@@ -87,6 +96,7 @@ const handleBasicInfoUpdate = async () => {
       feature_citation: state.features.citations,
       feature_contact_attributes: state.features.contactAttributes,
       human_handoff_disabled: !state.features.humanHandoff,
+      feature_document_auto_sync: state.features.documentAutoSync,
     },
   };
 
@@ -178,6 +188,13 @@ watch(
         <label class="flex items-center gap-2">
           <input v-model="state.features.humanHandoff" type="checkbox" />
           {{ t('CAPTAIN.ASSISTANTS.FORM.FEATURES.ALLOW_HUMAN_HANDOFF') }}
+        </label>
+        <label
+          v-if="isDocumentAutoSyncAvailable"
+          class="flex items-center gap-2"
+        >
+          <input v-model="state.features.documentAutoSync" type="checkbox" />
+          {{ t('CAPTAIN.ASSISTANTS.FORM.FEATURES.ALLOW_DOCUMENT_AUTO_SYNC') }}
         </label>
       </div>
     </div>
